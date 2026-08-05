@@ -1,0 +1,1070 @@
+<title>黄金ETF量化监控看板</title>
+<style>
+:root {
+  --page: #F8F7F4;
+  --card: #FFFFFF;
+  --card-border: #E6E5DE;
+  --card-shadow: 0 1px 3px rgba(26,25,23,0.05);
+  --accent: #A8841A;
+  --accent-soft: rgba(168,132,26,0.07);
+  --text-1: #1A1917;
+  --text-2: #6B6A63;
+  --text-3: #9A9890;
+  --grid: #EDECE5;
+  --baseline: #C8C7C0;
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --s3: #1baf7a;
+  --good: #0D8A3F;
+  --good-bg: #EEFAF1;
+  --good-ink: #0A6E32;
+  --warn: #B87A08;
+  --warn-bg: #FFF8EB;
+  --warn-ink: #8A5D06;
+  --crit: #C93535;
+  --crit-bg: #FEF0F0;
+  --crit-ink: #A02A2A;
+  --threshold: rgba(201,53,53,0.35);
+  --badge: #F2F1EC;
+  --mono: "SF Mono","Cascadia Code","Fira Code","Consolas",monospace;
+  --sans: system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme: light;
+}
+@media(prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){
+    --page:#111110;--card:#1C1C19;--card-border:#2E2E2A;
+    --card-shadow:0 1px 3px rgba(0,0,0,0.25);
+    --accent:#D4A832;--accent-soft:rgba(212,168,50,0.10);
+    --text-1:#F0EFE8;--text-2:#A8A79E;--text-3:#7A7970;
+    --grid:#2A2A27;--baseline:#3A3A36;
+    --s1:#3987e5;--s2:#d95926;--s3:#199e70;
+    --good:#0CA30C;--good-bg:rgba(12,163,12,0.08);--good-ink:#0CA30C;
+    --warn:#D4920A;--warn-bg:rgba(212,146,10,0.08);--warn-ink:#D4920A;
+    --crit:#D04040;--crit-bg:rgba(208,64,64,0.06);--crit-ink:#D04040;
+    --threshold:rgba(208,64,64,0.30);
+    --badge:#2A2A27;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --page:#111110;--card:#1C1C19;--card-border:#2E2E2A;
+  --card-shadow:0 1px 3px rgba(0,0,0,0.25);
+  --accent:#D4A832;--accent-soft:rgba(212,168,50,0.10);
+  --text-1:#F0EFE8;--text-2:#A8A79E;--text-3:#7A7970;
+  --grid:#2A2A27;--baseline:#3A3A36;
+  --s1:#3987e5;--s2:#d95926;--s3:#199e70;
+  --good:#0CA30C;--good-bg:rgba(12,163,12,0.08);--good-ink:#0CA30C;
+  --warn:#D4920A;--warn-bg:rgba(212,146,10,0.08);--warn-ink:#D4920A;
+  --crit:#D04040;--crit-bg:rgba(208,64,64,0.06);--crit-ink:#D04040;
+  --threshold:rgba(208,64,64,0.30);
+  --badge:#2A2A27;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --page:#F8F7F4;--card:#FFFFFF;--card-border:#E6E5DE;
+  --card-shadow:0 1px 3px rgba(26,25,23,0.05);
+  --accent:#A8841A;--accent-soft:rgba(168,132,26,0.07);
+  --text-1:#1A1917;--text-2:#6B6A63;--text-3:#9A9890;
+  --grid:#EDECE5;--baseline:#C8C7C0;
+  --s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;
+  --good:#0D8A3F;--good-bg:#EEFAF1;--good-ink:#0A6E32;
+  --warn:#B87A08;--warn-bg:#FFF8EB;--warn-ink:#8A5D06;
+  --crit:#C93535;--crit-bg:#FEF0F0;--crit-ink:#A02A2A;
+  --threshold:rgba(201,53,53,0.35);
+  --badge:#F2F1EC;
+  color-scheme:light;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0}
+body{
+  font-family:var(--sans);
+  background:var(--page);
+  color:var(--text-1);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+
+.dash{
+  max-width:1120px;
+  margin:0 auto;
+  padding:32px 24px 64px;
+}
+
+/* ── Header ────────────────────────────────── */
+.hdr{
+  display:flex;
+  align-items:baseline;
+  gap:16px;
+  flex-wrap:wrap;
+  margin-bottom:8px;
+}
+.hdr h1{
+  font-size:22px;
+  font-weight:700;
+  letter-spacing:-0.02em;
+  text-wrap:balance;
+}
+.hdr-accent{
+  display:inline-block;
+  width:6px;height:6px;
+  border-radius:50%;
+  background:var(--accent);
+  margin-right:8px;
+  vertical-align:middle;
+  position:relative;
+  top:-1px;
+}
+.hdr-meta{
+  font-size:12px;
+  color:var(--text-3);
+  font-family:var(--mono);
+  letter-spacing:0.02em;
+}
+.hdr-rule{
+  width:100%;height:1px;
+  background:linear-gradient(90deg,var(--accent) 0%,var(--accent) 80px,var(--grid) 80px);
+  margin:12px 0 28px;
+  border:none;
+}
+
+/* ── Alerts ────────────────────────────────── */
+.alerts{margin-bottom:24px}
+.alert{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  padding:10px 14px;
+  border-radius:6px;
+  font-size:13px;
+  line-height:1.45;
+  margin-bottom:6px;
+}
+.alert-warn{background:var(--warn-bg);color:var(--warn-ink)}
+.alert-crit{background:var(--crit-bg);color:var(--crit-ink)}
+.alert-icon{flex-shrink:0;font-size:14px;line-height:1.45}
+.alert-label{
+  font-weight:600;
+  margin-right:4px;
+  text-transform:uppercase;
+  font-size:11px;
+  letter-spacing:0.05em;
+}
+.alert-fund{font-family:var(--mono);font-weight:600}
+
+/* ── Stat tiles ────────────────────────────── */
+.tiles{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  margin-bottom:28px;
+}
+@media(max-width:720px){
+  .tiles{grid-template-columns:1fr}
+}
+.tile{
+  background:var(--card);
+  border:1px solid var(--card-border);
+  border-radius:8px;
+  padding:18px 20px 16px;
+  box-shadow:var(--card-shadow);
+  position:relative;
+  overflow:hidden;
+}
+.tile::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:3px;
+}
+.tile[data-series="1"]::before{background:var(--s1)}
+.tile[data-series="2"]::before{background:var(--s2)}
+.tile[data-series="3"]::before{background:var(--s3)}
+
+.tile-name{
+  font-size:13px;
+  font-weight:600;
+  color:var(--text-1);
+  margin-bottom:2px;
+}
+.tile-code{
+  font-family:var(--mono);
+  font-size:11px;
+  color:var(--text-3);
+  letter-spacing:0.03em;
+  margin-bottom:12px;
+}
+.tile-row{
+  display:flex;
+  align-items:flex-end;
+  gap:12px;
+}
+.tile-value{
+  font-size:28px;
+  font-weight:600;
+  line-height:1;
+  letter-spacing:-0.02em;
+}
+.tile-unit{
+  font-size:13px;
+  color:var(--text-3);
+  font-weight:400;
+  margin-left:2px;
+}
+.tile-spark{
+  flex:1;
+  height:28px;
+  min-width:60px;
+}
+.tile-delta{
+  font-size:12px;
+  font-family:var(--mono);
+  margin-top:8px;
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.delta-up{color:var(--good)}
+.delta-down{color:var(--crit)}
+.tile-status{
+  position:absolute;
+  top:14px;right:16px;
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:0.04em;
+  padding:2px 8px;
+  border-radius:4px;
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.status-ok{background:var(--good-bg);color:var(--good-ink)}
+.status-warn{background:var(--warn-bg);color:var(--warn-ink)}
+
+/* ── Section headings ──────────────────────── */
+.section-hdr{
+  font-size:15px;
+  font-weight:700;
+  margin-bottom:14px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.section-hdr::before{
+  content:'';
+  width:3px;height:15px;
+  background:var(--accent);
+  border-radius:2px;
+  flex-shrink:0;
+}
+
+/* ── Comparison table ──────────────────────── */
+.comp-wrap{
+  overflow-x:auto;
+  margin-bottom:32px;
+}
+.comp{
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:13px;
+}
+.comp th,.comp td{
+  padding:10px 14px;
+  text-align:left;
+  border-bottom:1px solid var(--grid);
+}
+.comp thead th{
+  font-weight:600;
+  font-size:12px;
+  color:var(--text-3);
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  position:sticky;top:0;
+  background:var(--card);
+  border-bottom:1px solid var(--baseline);
+}
+.comp tbody tr:last-child td{border-bottom:none}
+.comp .metric-name{
+  font-weight:600;
+  color:var(--text-2);
+  white-space:nowrap;
+  width:140px;
+}
+.comp .val{
+  font-family:var(--mono);
+  font-variant-numeric:tabular-nums;
+  font-size:14px;
+}
+.comp .val-cell{position:relative}
+.comp .flag{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  font-size:11px;
+  font-weight:600;
+  padding:1px 6px;
+  border-radius:3px;
+  margin-left:8px;
+  white-space:nowrap;
+}
+.flag-warn{background:var(--warn-bg);color:var(--warn-ink)}
+.flag-crit{background:var(--crit-bg);color:var(--crit-ink)}
+.flag-best{background:var(--good-bg);color:var(--good-ink)}
+
+.comp-card{
+  background:var(--card);
+  border:1px solid var(--card-border);
+  border-radius:8px;
+  overflow:hidden;
+  box-shadow:var(--card-shadow);
+}
+.comp-legend{
+  display:flex;
+  gap:16px;
+  padding:8px 14px;
+  font-size:12px;
+  color:var(--text-3);
+  border-top:1px solid var(--grid);
+}
+.comp-legend-item{display:flex;align-items:center;gap:5px}
+.comp-legend-dot{width:8px;height:8px;border-radius:50%}
+
+/* ── Chart ─────────────────────────────────── */
+.chart-card{
+  background:var(--card);
+  border:1px solid var(--card-border);
+  border-radius:8px;
+  padding:20px 20px 16px;
+  box-shadow:var(--card-shadow);
+  margin-bottom:32px;
+}
+.chart-title{
+  font-size:14px;
+  font-weight:700;
+  margin-bottom:4px;
+}
+.chart-subtitle{
+  font-size:12px;
+  color:var(--text-3);
+  margin-bottom:16px;
+}
+.chart-area{position:relative}
+.chart-svg{display:block;width:100%;height:auto}
+.chart-legend{
+  display:flex;
+  gap:20px;
+  margin-top:14px;
+  padding-top:12px;
+  border-top:1px solid var(--grid);
+}
+.chart-legend-item{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:12px;
+  color:var(--text-2);
+}
+.chart-legend-line{
+  width:16px;height:2px;
+  border-radius:1px;
+  flex-shrink:0;
+}
+.chart-tooltip{
+  position:absolute;
+  pointer-events:none;
+  background:var(--card);
+  border:1px solid var(--card-border);
+  border-radius:6px;
+  padding:8px 12px;
+  box-shadow:0 4px 12px rgba(0,0,0,0.12);
+  font-size:12px;
+  z-index:10;
+  opacity:0;
+  transition:opacity 0.12s;
+  min-width:180px;
+}
+.chart-tooltip.visible{opacity:1}
+.tt-date{
+  font-weight:600;
+  margin-bottom:6px;
+  font-size:11px;
+  color:var(--text-3);
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+}
+.tt-row{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:2px 0;
+}
+.tt-key{width:12px;height:2px;border-radius:1px;flex-shrink:0}
+.tt-name{color:var(--text-2);flex:1}
+.tt-val{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums}
+.crosshair{
+  stroke:var(--baseline);
+  stroke-width:1;
+  stroke-dasharray:none;
+  pointer-events:none;
+}
+
+/* ── Thresholds legend ─────────────────────── */
+.thresholds{
+  display:flex;
+  gap:20px;
+  flex-wrap:wrap;
+  margin-bottom:28px;
+  padding:12px 16px;
+  background:var(--accent-soft);
+  border-radius:6px;
+  font-size:12px;
+  color:var(--text-2);
+}
+.thresh-item{display:flex;align-items:center;gap:6px}
+.thresh-dot{
+  width:8px;height:8px;
+  border-radius:50%;
+  flex-shrink:0;
+}
+.thresh-label{font-weight:600;color:var(--text-1)}
+
+/* ── Report framework ──────────────────────── */
+.report{
+  background:var(--card);
+  border:1px solid var(--card-border);
+  border-radius:8px;
+  box-shadow:var(--card-shadow);
+  overflow:hidden;
+}
+.report-header{
+  padding:18px 20px 14px;
+  border-bottom:1px solid var(--grid);
+}
+.report-title{
+  font-size:15px;
+  font-weight:700;
+  margin-bottom:2px;
+}
+.report-desc{
+  font-size:12px;
+  color:var(--text-3);
+}
+.report-body{padding:4px 0}
+.report-section{
+  padding:14px 20px;
+  border-bottom:1px solid var(--grid);
+}
+.report-section:last-child{border-bottom:none}
+.report-section-title{
+  font-size:13px;
+  font-weight:700;
+  margin-bottom:8px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.report-section-num{
+  font-family:var(--mono);
+  font-size:11px;
+  color:var(--text-3);
+  letter-spacing:0.03em;
+  font-weight:600;
+}
+.report-items{
+  list-style:none;
+  padding:0;
+}
+.report-items li{
+  font-size:13px;
+  color:var(--text-2);
+  padding:3px 0 3px 18px;
+  position:relative;
+  line-height:1.5;
+}
+.report-items li::before{
+  content:'';
+  position:absolute;
+  left:4px;top:11px;
+  width:4px;height:4px;
+  border-radius:50%;
+  background:var(--baseline);
+}
+.report-check{
+  list-style:none;
+  padding:0;
+}
+.report-check li{
+  font-size:13px;
+  color:var(--text-2);
+  padding:3px 0 3px 22px;
+  position:relative;
+  line-height:1.5;
+}
+.report-check li::before{
+  content:'☐';
+  position:absolute;
+  left:2px;top:3px;
+  font-size:13px;
+  color:var(--text-3);
+}
+
+/* ── Table view toggle ─────────────────────── */
+.table-toggle{
+  font-size:11px;
+  color:var(--text-3);
+  background:var(--badge);
+  border:none;
+  padding:3px 8px;
+  border-radius:4px;
+  cursor:pointer;
+  font-family:var(--sans);
+  letter-spacing:0.03em;
+}
+.table-toggle:hover{color:var(--text-2)}
+.table-toggle:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+.chart-table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:12px;
+  margin-top:12px;
+  display:none;
+}
+.chart-table.visible{display:table}
+.chart-table th,.chart-table td{
+  padding:6px 10px;
+  text-align:right;
+  border-bottom:1px solid var(--grid);
+  font-variant-numeric:tabular-nums;
+}
+.chart-table th{
+  text-align:left;
+  color:var(--text-3);
+  font-size:11px;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:0.05em;
+}
+.chart-table td:first-child{
+  text-align:left;
+  font-family:var(--mono);
+  color:var(--text-2);
+}
+.chart-table td{font-family:var(--mono)}
+
+/* ── Footer ────────────────────────────────── */
+.foot{
+  margin-top:40px;
+  padding-top:16px;
+  border-top:1px solid var(--grid);
+  font-size:11px;
+  color:var(--text-3);
+  line-height:1.6;
+}
+
+@media(max-width:600px){
+  .dash{padding:20px 16px 48px}
+  .hdr h1{font-size:18px}
+  .tile-value{font-size:22px}
+  .chart-legend{flex-wrap:wrap;gap:12px}
+  .thresholds{flex-direction:column;gap:8px}
+}
+</style>
+
+<div class="dash">
+
+  <!-- Header -->
+  <div class="hdr">
+    <h1><span class="hdr-accent"></span>黄金ETF量化监控看板</h1>
+    <span class="hdr-meta">数据截至 2026-08-05 15:00 CST · 参考数据</span>
+  </div>
+  <hr class="hdr-rule">
+
+  <!-- Threshold reference -->
+  <div class="thresholds">
+    <div class="thresh-item">
+      <span class="thresh-label">预警阈值</span>
+    </div>
+    <div class="thresh-item">
+      <span class="thresh-dot" style="background:var(--warn)"></span>
+      规模 &lt; 10亿元
+    </div>
+    <div class="thresh-item">
+      <span class="thresh-dot" style="background:var(--warn)"></span>
+      费率高于同类最优
+    </div>
+    <div class="thresh-item">
+      <span class="thresh-dot" style="background:var(--warn)"></span>
+      跟踪误差 &gt; 0.05%
+    </div>
+    <div class="thresh-item">
+      <span class="thresh-dot" style="background:var(--crit)"></span>
+      跟踪误差 &gt; 0.10%
+    </div>
+    <div class="thresh-item">
+      <span class="thresh-dot" style="background:var(--warn)"></span>
+      日均成交额 &lt; 1亿元
+    </div>
+  </div>
+
+  <!-- Active alerts -->
+  <div class="alerts" id="alerts"></div>
+
+  <!-- Stat tiles -->
+  <div class="tiles" id="tiles"></div>
+
+  <!-- Comparison table -->
+  <h2 class="section-hdr">核心指标对比</h2>
+  <div class="comp-card">
+    <div class="comp-wrap">
+      <table class="comp" id="comp-table"></table>
+    </div>
+    <div class="comp-legend" id="comp-legend"></div>
+  </div>
+  <div style="height:32px"></div>
+
+  <!-- Tracking error chart -->
+  <h2 class="section-hdr">年化跟踪误差趋势</h2>
+  <div class="chart-card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
+      <div>
+        <div class="chart-title">跟踪误差月度走势</div>
+        <div class="chart-subtitle">2026年2月 – 8月 · 基准：Au99.99现货金价</div>
+      </div>
+      <button class="table-toggle" id="table-toggle" aria-label="切换表格视图">表格视图</button>
+    </div>
+    <div class="chart-area" id="chart-area">
+      <svg id="te-chart" class="chart-svg" viewBox="0 0 1060 340" preserveAspectRatio="xMidYMid meet" role="img" aria-label="三只黄金ETF年化跟踪误差趋势折线图"></svg>
+      <div class="chart-tooltip" id="tooltip"></div>
+    </div>
+    <table class="chart-table" id="chart-table"></table>
+    <div class="chart-legend" id="chart-legend"></div>
+  </div>
+
+  <!-- Quarterly report framework -->
+  <h2 class="section-hdr">季度持仓审查报告框架</h2>
+  <div class="report">
+    <div class="report-header">
+      <div class="report-title">2026年Q3持仓审查 · 半年度再平衡参考</div>
+      <div class="report-desc">适用于以黄金ETF为配置工具的资产组合定期审查</div>
+    </div>
+    <div class="report-body">
+
+      <div class="report-section">
+        <div class="report-section-title">
+          <span class="report-section-num">01</span>
+          持仓概况与变动
+        </div>
+        <ul class="report-check">
+          <li>确认各ETF当前持仓份额及市值占比</li>
+          <li>记录上次调仓日期及操作内容</li>
+          <li>核对期间分红、拆分等公司事件</li>
+          <li>计算区间收益率并与基准（Au99.99）对比</li>
+        </ul>
+      </div>
+
+      <div class="report-section">
+        <div class="report-section-title">
+          <span class="report-section-num">02</span>
+          核心指标逐项评估
+        </div>
+        <ul class="report-items">
+          <li><strong>规模审查</strong> — 确认AUM是否持续在10亿元以上，关注季度环比变化趋势</li>
+          <li><strong>费率竞争力</strong> — 对比同类ETF综合费率（管理费+托管费），评估是否仍为最优选项</li>
+          <li><strong>跟踪质量</strong> — 年化跟踪误差是否稳定在0.05%以下，关注连续偏离是否为系统性问题</li>
+          <li><strong>流动性评估</strong> — 日均成交额是否满足预期交易规模，评估买卖价差</li>
+        </ul>
+      </div>
+
+      <div class="report-section">
+        <div class="report-section-title">
+          <span class="report-section-num">03</span>
+          预警复盘与风险评估
+        </div>
+        <ul class="report-check">
+          <li>汇总本季度触发的所有预警事件</li>
+          <li>分析预警指标的持续性与严重程度</li>
+          <li>评估是否存在跟踪误差趋势性恶化</li>
+          <li>关注基金管理人公告（如管理团队变更、投资策略调整）</li>
+          <li>排查是否有新竞品ETF上市（更低费率或更优跟踪表现）</li>
+        </ul>
+      </div>
+
+      <div class="report-section">
+        <div class="report-section-title">
+          <span class="report-section-num">04</span>
+          调仓决策矩阵
+        </div>
+        <ul class="report-items">
+          <li><strong>维持不动</strong> — 所有指标在优质区间内，无预警触发</li>
+          <li><strong>减仓/替换</strong> — 单一标的连续两个季度出现预警，且同类替代品表现更优</li>
+          <li><strong>增仓</strong> — 目标配置比例提升，优先加仓综合评分最高的标的</li>
+          <li><strong>紧急调仓</strong> — 出现规模骤降（&lt;5亿元）、费率大幅上调、或跟踪误差持续&gt;0.10%</li>
+        </ul>
+      </div>
+
+      <div class="report-section">
+        <div class="report-section-title">
+          <span class="report-section-num">05</span>
+          执行计划
+        </div>
+        <ul class="report-check">
+          <li>确定调仓方向与目标比例</li>
+          <li>选择交易时段（避开大幅溢价/折价时段）</li>
+          <li>设定单笔交易上限（参考日均成交额的5%以内）</li>
+          <li>记录执行结果并更新持仓台账</li>
+          <li>设定下次审查日期（建议Q4末或遇到预警时提前审查）</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="foot">
+    本看板为量化辅助工具，数据仅供参考，不构成投资建议。实际投资决策请结合市场环境、个人风险偏好及专业顾问意见。数据来源以基金公司官方披露为准。
+  </div>
+</div>
+
+<script>
+(function(){
+  // ── Data ──────────────────────────────────────
+  const funds = [
+    {
+      name: '华安黄金ETF',
+      code: '518800',
+      series: 1,
+      aum: 287.3,
+      aumDelta: +4.8,
+      fee: 0.50,
+      te: 0.032,
+      volume: 18.6,
+      aumHist: [245,252,260,268,275,282,287.3],
+      teHist: [0.028,0.031,0.029,0.033,0.030,0.032,0.032]
+    },
+    {
+      name: '博时黄金ETF',
+      code: '159937',
+      series: 2,
+      aum: 8.2,
+      aumDelta: -1.3,
+      fee: 0.60,
+      te: 0.048,
+      volume: 0.85,
+      aumHist: [12,11.5,10.8,9.5,9.0,8.5,8.2],
+      teHist: [0.042,0.039,0.044,0.047,0.045,0.046,0.048]
+    },
+    {
+      name: '易方达黄金ETF',
+      code: '159934',
+      series: 3,
+      aum: 52.8,
+      aumDelta: +0.3,
+      fee: 0.50,
+      te: 0.068,
+      volume: 3.4,
+      aumHist: [48,49,50,51,52,52.5,52.8],
+      teHist: [0.038,0.042,0.045,0.051,0.055,0.062,0.068]
+    }
+  ];
+
+  const months = ['2月','3月','4月','5月','6月','7月','8月'];
+  const minFee = Math.min(...funds.map(f=>f.fee));
+
+  // ── Thresholds ────────────────────────────────
+  function getAlerts(f) {
+    const a = [];
+    if (f.aum < 10) a.push({level:'warn', msg:`规模仅${f.aum}亿元，低于10亿元安全线，存在流动性风险`});
+    if (f.fee > minFee) a.push({level:'warn', msg:`综合费率${f.fee.toFixed(2)}%，高于同类最优${minFee.toFixed(2)}%`});
+    if (f.te > 0.10) a.push({level:'crit', msg:`年化跟踪误差${f.te.toFixed(3)}%，严重偏离基准`});
+    else if (f.te > 0.05) a.push({level:'warn', msg:`年化跟踪误差${f.te.toFixed(3)}%，超过0.05%警戒线`});
+    if (f.volume < 1) a.push({level:'warn', msg:`日均成交额${f.volume.toFixed(2)}亿元，流动性不足`});
+    return a;
+  }
+
+  // ── Render alerts ─────────────────────────────
+  const alertsEl = document.getElementById('alerts');
+  let alertHTML = '';
+  funds.forEach(f => {
+    const alerts = getAlerts(f);
+    alerts.forEach(a => {
+      const icon = a.level === 'crit' ? '✕' : '▲';
+      const label = a.level === 'crit' ? '严重' : '注意';
+      alertHTML += `<div class="alert alert-${a.level}">
+        <span class="alert-icon">${icon}</span>
+        <div><span class="alert-label">${label}</span> <span class="alert-fund">${f.name} (${f.code})</span> — ${a.msg}</div>
+      </div>`;
+    });
+  });
+  alertsEl.innerHTML = alertHTML;
+
+  // ── Render stat tiles ─────────────────────────
+  const tilesEl = document.getElementById('tiles');
+  let tilesHTML = '';
+  funds.forEach(f => {
+    const alerts = getAlerts(f);
+    const hasWarn = alerts.length > 0;
+    const statusCls = hasWarn ? 'status-warn' : 'status-ok';
+    const statusIcon = hasWarn ? '▲' : '✓';
+    const statusText = hasWarn ? `${alerts.length}项预警` : '正常';
+    const deltaSign = f.aumDelta >= 0 ? '+' : '';
+    const deltaCls = f.aumDelta >= 0 ? 'delta-up' : 'delta-down';
+    const deltaIcon = f.aumDelta >= 0 ? '↑' : '↓';
+
+    // Sparkline
+    const sparkW = 80, sparkH = 24;
+    const vals = f.aumHist;
+    const mn = Math.min(...vals), mx = Math.max(...vals);
+    const range = mx - mn || 1;
+    const pts = vals.map((v,i) => {
+      const x = (i / (vals.length - 1)) * sparkW;
+      const y = sparkH - ((v - mn) / range) * (sparkH - 4) - 2;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    const sparkPath = `M${pts.join('L')}`;
+    const areaPath = `${sparkPath}L${sparkW},${sparkH}L0,${sparkH}Z`;
+    const lastPt = pts[pts.length-1].split(',');
+
+    const svar = `var(--s${f.series})`;
+    tilesHTML += `
+    <div class="tile" data-series="${f.series}">
+      <div class="tile-status ${statusCls}">${statusIcon} ${statusText}</div>
+      <div class="tile-name">${f.name}</div>
+      <div class="tile-code">${f.code}</div>
+      <div class="tile-row">
+        <div class="tile-value">${f.aum}<span class="tile-unit">亿元</span></div>
+        <svg class="tile-spark" viewBox="0 0 ${sparkW} ${sparkH}" preserveAspectRatio="none">
+          <path d="${areaPath}" fill="${svar}" opacity="0.10"/>
+          <path d="${sparkPath}" fill="none" stroke="${svar}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="3" fill="${svar}"/>
+          <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="5" fill="var(--card)" stroke="${svar}" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="tile-delta ${deltaCls}">${deltaIcon} ${deltaSign}${f.aumDelta.toFixed(1)}亿 较上月</div>
+    </div>`;
+  });
+  tilesEl.innerHTML = tilesHTML;
+
+  // ── Render comparison table ───────────────────
+  const compEl = document.getElementById('comp-table');
+  const legendEl = document.getElementById('comp-legend');
+
+  const metrics = [
+    {
+      name: '基金规模',
+      unit: '亿元',
+      key: 'aum',
+      fmt: v => v.toFixed(1),
+      flag: (v,f) => v < 10 ? {t:'warn',l:'⚠ 规模偏小'} : v === Math.max(...funds.map(x=>x.aum)) ? {t:'best',l:'✓ 最大规模'} : null
+    },
+    {
+      name: '综合费率',
+      unit: '%',
+      key: 'fee',
+      fmt: v => v.toFixed(2),
+      flag: (v,f) => v > minFee ? {t:'warn',l:'⚠ 费率偏高'} : {t:'best',l:'✓ 最优费率'}
+    },
+    {
+      name: '年化跟踪误差',
+      unit: '%',
+      key: 'te',
+      fmt: v => v.toFixed(3),
+      flag: (v,f) => v > 0.10 ? {t:'crit',l:'✕ 严重偏离'} : v > 0.05 ? {t:'warn',l:'⚠ 超警戒线'} : v === Math.min(...funds.map(x=>x.te)) ? {t:'best',l:'✓ 最优'} : null
+    },
+    {
+      name: '日均成交额',
+      unit: '亿元',
+      key: 'volume',
+      fmt: v => v.toFixed(2),
+      flag: (v,f) => v < 1 ? {t:'warn',l:'⚠ 流动性低'} : v === Math.max(...funds.map(x=>x.volume)) ? {t:'best',l:'✓ 最优'} : null
+    }
+  ];
+
+  let tHTML = '<thead><tr><th>指标</th>';
+  funds.forEach(f => tHTML += `<th>${f.name}<br><span style="font-weight:400;font-size:11px;font-family:var(--mono)">${f.code}</span></th>`);
+  tHTML += '</tr></thead><tbody>';
+  metrics.forEach(m => {
+    tHTML += `<tr><td class="metric-name">${m.name}<br><span style="font-weight:400;color:var(--text-3);font-size:11px">${m.unit}</span></td>`;
+    funds.forEach(f => {
+      const v = f[m.key];
+      const fl = m.flag(v, f);
+      let flagHTML = '';
+      if (fl) flagHTML = `<span class="flag flag-${fl.t}">${fl.l}</span>`;
+      tHTML += `<td class="val-cell"><span class="val">${m.fmt(v)}</span>${flagHTML}</td>`;
+    });
+    tHTML += '</tr>';
+  });
+  tHTML += '</tbody>';
+  compEl.innerHTML = tHTML;
+
+  legendEl.innerHTML = funds.map(f =>
+    `<div class="comp-legend-item"><span class="comp-legend-dot" style="background:var(--s${f.series})"></span>${f.name}</div>`
+  ).join('');
+
+  // ── Render tracking error chart ───────────────
+  const svg = document.getElementById('te-chart');
+  const pad = {top:20, right:60, bottom:36, left:54};
+  const W = 1060, H = 340;
+  const pw = W - pad.left - pad.right;
+  const ph = H - pad.top - pad.bottom;
+
+  const allTE = funds.flatMap(f => f.teHist);
+  const teMin = 0;
+  const teMax = Math.ceil(Math.max(...allTE) * 1000) / 1000 + 0.01;
+  const teRange = teMax - teMin;
+
+  function xPos(i) { return pad.left + (i / (months.length - 1)) * pw; }
+  function yPos(v) { return pad.top + ph - ((v - teMin) / teRange) * ph; }
+
+  let svgContent = '';
+
+  // Gridlines (horizontal)
+  const ySteps = [0, 0.02, 0.04, 0.06, 0.08];
+  ySteps.forEach(v => {
+    const y = yPos(v);
+    svgContent += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="var(--grid)" stroke-width="1"/>`;
+    svgContent += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="var(--text-3)" font-size="11" font-family="var(--mono)">${v.toFixed(2)}%</text>`;
+  });
+
+  // X-axis labels
+  months.forEach((m, i) => {
+    const x = xPos(i);
+    svgContent += `<text x="${x}" y="${H - 8}" text-anchor="middle" fill="var(--text-3)" font-size="11">${m}</text>`;
+  });
+
+  // Baseline
+  svgContent += `<line x1="${pad.left}" y1="${pad.top + ph}" x2="${W - pad.right}" y2="${pad.top + ph}" stroke="var(--baseline)" stroke-width="1"/>`;
+
+  // Threshold line at 0.05%
+  const threshY = yPos(0.05);
+  svgContent += `<line x1="${pad.left}" y1="${threshY}" x2="${W - pad.right}" y2="${threshY}" stroke="var(--threshold)" stroke-width="1.5"/>`;
+  svgContent += `<text x="${W - pad.right + 6}" y="${threshY + 4}" fill="var(--crit)" font-size="10" font-family="var(--mono)" font-weight="600">0.05% 警戒</text>`;
+
+  // Series lines + areas + dots
+  const seriesVars = ['--s1','--s2','--s3'];
+  funds.forEach((f, si) => {
+    const pts = f.teHist.map((v, i) => ({x: xPos(i), y: yPos(v)}));
+    const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('');
+
+    // Area fill
+    const areaPath = linePath +
+      `L${pts[pts.length-1].x.toFixed(1)},${(pad.top + ph).toFixed(1)}` +
+      `L${pts[0].x.toFixed(1)},${(pad.top + ph).toFixed(1)}Z`;
+    svgContent += `<path d="${areaPath}" fill="var(${seriesVars[si]})" opacity="0.07"/>`;
+
+    // Line
+    svgContent += `<path d="${linePath}" fill="none" stroke="var(${seriesVars[si]})" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+    // End dot with surface ring
+    const last = pts[pts.length - 1];
+    svgContent += `<circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="5" fill="var(--card)" stroke="var(${seriesVars[si]})" stroke-width="2"/>`;
+
+    // End label (direct label at endpoint)
+    svgContent += `<text x="${last.x + 10}" y="${last.y + 4}" fill="var(--text-1)" font-size="11" font-family="var(--mono)" font-weight="600">${f.teHist[f.teHist.length-1].toFixed(3)}%</text>`;
+  });
+
+  // Crosshair line (hidden, positioned by JS)
+  svgContent += `<line id="crosshair" class="crosshair" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + ph}" opacity="0"/>`;
+
+  // Hover target rectangles (invisible, one per month)
+  months.forEach((m, i) => {
+    const x = xPos(i);
+    const halfGap = i === 0 || i === months.length - 1 ? pw / (months.length - 1) / 2 : pw / (months.length - 1) / 2;
+    svgContent += `<rect class="hover-target" data-idx="${i}" x="${x - halfGap}" y="${pad.top}" width="${halfGap * 2}" height="${ph}" fill="transparent" style="cursor:crosshair"/>`;
+  });
+
+  svg.innerHTML = svgContent;
+
+  // ── Chart legend ──────────────────────────────
+  const chartLegend = document.getElementById('chart-legend');
+  chartLegend.innerHTML = funds.map(f =>
+    `<div class="chart-legend-item"><span class="chart-legend-line" style="background:var(--s${f.series})"></span>${f.name} (${f.code})</div>`
+  ).join('');
+
+  // ── Tooltip interaction ───────────────────────
+  const tooltip = document.getElementById('tooltip');
+  const crosshair = document.getElementById('crosshair');
+  const chartArea = document.getElementById('chart-area');
+
+  svg.querySelectorAll('.hover-target').forEach(rect => {
+    rect.addEventListener('pointerenter', function(e) {
+      const idx = +this.dataset.idx;
+      const cx = xPos(idx);
+      crosshair.setAttribute('x1', cx);
+      crosshair.setAttribute('x2', cx);
+      crosshair.setAttribute('opacity', '1');
+
+      let html = `<div class="tt-date">${months[idx]} 2026</div>`;
+      funds.forEach(f => {
+        const v = f.teHist[idx];
+        const overThresh = v > 0.05;
+        html += `<div class="tt-row">
+          <span class="tt-key" style="background:var(--s${f.series})"></span>
+          <span class="tt-name">${f.name}</span>
+          <span class="tt-val" ${overThresh ? 'style="color:var(--crit)"' : ''}>${v.toFixed(3)}%</span>
+        </div>`;
+      });
+      tooltip.innerHTML = html;
+      tooltip.classList.add('visible');
+
+      // Position tooltip
+      const svgRect = chartArea.getBoundingClientRect();
+      const svgW = svgRect.width;
+      const scale = svgW / W;
+      const tooltipX = cx * scale;
+      const tooltipW = tooltip.offsetWidth;
+      if (tooltipX + tooltipW + 20 > svgW) {
+        tooltip.style.left = (tooltipX - tooltipW - 12) + 'px';
+      } else {
+        tooltip.style.left = (tooltipX + 16) + 'px';
+      }
+      tooltip.style.top = '20px';
+    });
+
+    rect.addEventListener('pointerleave', function() {
+      crosshair.setAttribute('opacity', '0');
+      tooltip.classList.remove('visible');
+    });
+  });
+
+  // keyboard focus support on hover targets
+  svg.querySelectorAll('.hover-target').forEach(rect => {
+    rect.setAttribute('tabindex', '0');
+    rect.setAttribute('role', 'button');
+    rect.addEventListener('focus', function() {
+      this.dispatchEvent(new Event('pointerenter'));
+    });
+    rect.addEventListener('blur', function() {
+      this.dispatchEvent(new Event('pointerleave'));
+    });
+  });
+
+  // ── Table view ────────────────────────────────
+  const tableToggle = document.getElementById('table-toggle');
+  const chartTable = document.getElementById('chart-table');
+  let tableVisible = false;
+
+  let ctHTML = '<thead><tr><th>月份</th>';
+  funds.forEach(f => ctHTML += `<th>${f.name}</th>`);
+  ctHTML += '</tr></thead><tbody>';
+  months.forEach((m, i) => {
+    ctHTML += `<tr><td>${m}</td>`;
+    funds.forEach(f => {
+      const v = f.teHist[i];
+      const warn = v > 0.05;
+      ctHTML += `<td ${warn ? 'style="color:var(--crit);font-weight:600"' : ''}>${v.toFixed(3)}%</td>`;
+    });
+    ctHTML += '</tr>';
+  });
+  ctHTML += '</tbody>';
+  chartTable.innerHTML = ctHTML;
+
+  tableToggle.addEventListener('click', function() {
+    tableVisible = !tableVisible;
+    chartTable.classList.toggle('visible', tableVisible);
+    this.textContent = tableVisible ? '图表视图' : '表格视图';
+  });
+
+})();
+</script>
